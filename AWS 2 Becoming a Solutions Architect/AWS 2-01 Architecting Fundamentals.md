@@ -1,3 +1,4 @@
+**important note: there are several diagram across the entire course u may need to refer to them when u start working on ur project**
 https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html
 #### AWS Global Infrastructure
 - Regions

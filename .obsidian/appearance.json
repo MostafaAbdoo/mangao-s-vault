@@ -1,5 +1,6 @@
 {
   "cssTheme": "Steampunk Foundry",
   "accentColor": "#f55c5c",
-  "textFontFamily": "Rockwell,Palatino Linotype,Cascadia Code,HGSMinchoE,Ravie"
+  "textFontFamily": "Rockwell,Palatino Linotype,Cascadia Code,HGSMinchoE,Ravie",
+  "showRibbon": true
 }
