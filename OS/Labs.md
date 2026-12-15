@@ -28,3 +28,36 @@ int command_add(int number_of_arguments, char **arguments){
 }
 ```
 > do we have to memorize the Helper Functions?
+
+#### Lab 2
+Pointers have fixed size of 4 bytes, so when u increment u increment by 4.
+u can access struct members using`->` (as a pointer) // `.` (as a variable)
+`pa = va - kernel base`
+> read the code for the lab examples
+
+```c
+// read block of chars from memory
+int command_rblk(int number_of_arguments, char **arguments){
+	unsigned int address = strtol(arguments[1],NULL,16);
+	int size = strtol(arguments[2],NULL,10);
+	unsigned char *ptr = (unsigned char *)(address); // the input is virtual address
+	for(int i = 0; i<size;i++){
+		cprintf("value at virtual address %x = %c\n",ptr,*ptr);
+		ptr++;
+	}
+	return 0;
+}
+
+// save array of integers in memory from a given address
+// global so u save multiple arrays
+unsigned int *adddress = (unsigned int *)0xF1000000;
+int create_array_int(int number_of_arguments, char **arguments){
+	
+	for(int i = 1; i<number_of_arguments;i++){
+		*adddress = strtol(arguments[i],NULL,10);
+		cprintf("Value at %x is %d\n",adddress,*adddress);
+		adddress++;
+	}
+	return 0;
+}
+```
