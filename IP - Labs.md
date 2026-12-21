@@ -73,6 +73,29 @@ redness = R - max(G, B);
 yellowness = (min(R,G) - B) > 200;  % 200, 250, 10
 figure, imshow(img.*uint8(yellowness));
 figure, imshow(redness);
+%%%%%%%%%%%%%%%%%
+i = imread('2.jpg');
+R = i(:, :, 1)
+G = i(:, :, 2)
+B = i(:, :, 3)
+redness = max(max(R - max(G,B)))
+yellowness = max(max(min(G,R) - B))
+greeness = max(max(G-max(G,R)));
+if (redness > yellowness && redness > greeness)
+fprintf("RED")
+elseif (yellowness>redness && yellowness > greeness)
+fprintf("YELLOW")
+end
+%%%%%%%%%%
+i = imread('4.jpg');
+r = i(:,:,1);
+g = i(:,:,2);
+b = i(:,:,3);
+yellowness = min(r,g) - b;
+mask = yellowness >= 30;
+mask = imerode(mask,ones(10,10));
+[~,num] = bwlabel(mask);
+fprintf('Number of coins = %d\n', num);
 %%%
 %%% edge based segmentation
 img = imread('4.png');
@@ -85,12 +108,23 @@ figure, imshow(label2rgb(L)); % to color each one of them
 ```
 #### Lab 6 and 8
 ```octave
-% opening is to seperate the objects, closing to fill the gaps? like dialation?
-% erosion to seperate the objects then bwlabel
+% dilation > make the white pixel bigger
+% erosion > make it smaller
+% closing > make is smaller too
+% opening > seperate figures
 % for fingerprints with noise -> 
 % rgb2gray then imbinarize then open and close
 imfill(i, 'holes'); % to fill the holes
-res_erode1 = imerode(i, strel('disk', 25));
+%%%%%%%%%%%%%%%%%%
+i = imread('4.jpg');
+i = rgb2gray(i);
+i = edge(i,"canny");
+i = imdilate(i,ones(3,3));
+i = imclose(i,strel("disk",15));
+i = imerode(i,strel("disk",40));
+[l,num] = bwlabel(i)
+num
+figure, imshow(i)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 I=imread('TestCase1.png');
 I=rgb2gray(I);
@@ -142,24 +176,69 @@ fprintf("Stars: %d\n",numberofstars);
 
 R= uint8(circle_image+star_image+triangle_image+rectangle_image);
 figure, imshow(R), 'Final';
+%%%%%%%%%%%%%%%%%%%%%%%
+i = rgb2gray(imread("2.jpg"));
+i = imbinarize(i);
+figure, imshow(~i);
+[L,num] = bwlabel(~i);
+stats = regionprops(L,"Extent","Area");
+rect = [stats.Extent];
+recIds = find(rect>0.9);
+maxRec = zeros(size(i));
+maxArea = 0;
+for j=recIds
+    area = stats(j).Area;
+    if maxArea < area
+        maxArea = area
+    end
+end
+for j=recIds
+    area = stats(j).Area;
+    if maxArea == area
+        maxRec(L==j)=1;
+    end
+end
+maxRec = label2rgb(maxRec,[1 0 0],"k");
+figure, imshow(maxRec);
 ```
 #### Lab 7
 ```octave
-% if the input image has **periodic noise
-I = rgb2gray(imread('1.jpg'));
-x = im2double(I);
-F = fft2(x);
-FS = fftshift(F);
-figure,imshow(log(abs(FS)),[]),title('Frequency Domain');
-%mask
-H = ones(size(FS));
-%we write the Y index first then the X index
-H(255:260, 239:244) = 0;
-H(255:260, 271:276) = 0;
-%multiply the frequency image by the mask
-G = FS .* H;
-figure,imshow(log(abs(G)),[]),title('Power Spectrum');
-IFS = ifftshift(G);
-IF = ifft2(IFS);
-figure, imshow(IF), title('Restored');
+img = imread('3.png');
+[H, W, L] = size(img);
+out = zeros(size(img));
+for c=1:L
+    tmp = im2double(img(:,:,c));
+    ft = fft2(tmp);
+    sft = fftshift(ft);
+    sft(300, 300) = 0;
+    sft(300, 500) = 0;
+    sft(300, 300) = 0;
+    sft(302, 502) = 0;
+%     figure, imshow(log(abs(sft)+1), [])
+    isft = ifftshift(sft);
+    out(:,:,c) = real(ifft2(isft));
+end
+figure, imshowpair(img, out, 'montage');
+%%%%%%%%%%%%%%%%%%%%%%%%%
+img = rgb2gray(imread('Images/index.jpg'));
+d = double(img);
+figure, imshow(d, []);
+ft = fft2(d);
+sft = fftshift(ft);
+figure, imshow(log(abs(sft)+1), []);
+filter = zeros(size(d));
+[H,W] = size(d);
+for i = 1:H
+   for j = 1:W
+     dis = sqrt((c(1)-i)^2+(c(2)-j)^2);
+     if dis <= r
+        filter(i,j)=1;
+       end
+   end
+end
+figure, imshow(filter,[]);
+sft = sft.*filter;
+isft = ifftshift(sft);
+ift = ifft2(isft);
+figure,imshow(real(ift),[]);
 ```

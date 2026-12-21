@@ -1,42 +1,5 @@
-#### Lab 1
-```c
-struct Command
-{
-      char *name;
-      char *description;
-      // return -1 to force command prompt to exit_
-      int (*function_to_execute)(int number_of_arguments, char** arguments);
-int num_of_args ;
-```
-`{ "help", "Display this list of commands", command_help, 0 },` -> example of a command, write it in `commands.c` 
-implement ` command_help` in `commands.c` and write its definition in `commands.h` like this:
-`int command_help(int , char **);` 
-`arguments[0]` holds command name
-in `cprintf`: 
-- `%s` print variable after `,`
-- `%d` print integer after `,`
-```c
-{"add", "To add two numbers", command_add, 0},
-int command_add(int , char **);
-
-int command_add(int number_of_arguments, char **arguments){
-	int n1 = strtol(arguments[1],NULL,10);
-	int n2 = strtol(arguments[2],NULL,10);
-	int result = n1+n2;
-	cprintf("%d + %d = %d\n",n1,n2,result);
-	return 0;
-}
-```
-> do we have to memorize the Helper Functions?
-
 #### Lab 2
-Pointers have fixed size of 4 bytes, so when u increment u increment by 4.
-u can access struct members using`->` (as a pointer) // `.` (as a variable)
-`pa = va - kernel base`
-> read the code for the lab examples
-
 ```c
-// read block of chars from memory
 int command_rblk(int number_of_arguments, char **arguments){
 	unsigned int address = strtol(arguments[1],NULL,16);
 	int size = strtol(arguments[2],NULL,10);
@@ -48,22 +11,39 @@ int command_rblk(int number_of_arguments, char **arguments){
 	return 0;
 }
 
-// save array of integers in memory from a given address
-// global so u save multiple arrays
-unsigned int *adddress = (unsigned int *)0xF1000000;
-int create_array_int(int number_of_arguments, char **arguments){
-	
-	for(int i = 1; i<number_of_arguments;i++){
-		*adddress = strtol(arguments[i],NULL,10);
-		cprintf("Value at %x is %d\n",adddress,*adddress);
-		adddress++;
+int command_readmem_k(int number_of_arguments, char **arguments)
+{
+	/*
+	 read from memory, rm 0
+	 	 */
+	unsigned int address = strtol(arguments[1], NULL, 16);
+	unsigned char *ptr = (unsigned char *)(address + KERNEL_BASE) ;
+	// %x for hexa, %c for single characters
+	cprintf("value at virtual address %x = %c\n", ptr, *ptr);
+	return 0;
+}
+
+int command_writemem_k(int number_of_arguments, char **arguments)
+{
+	/*
+	 write in memory, wm 0 mostafa
+	 0 -> m (start add)
+	 .
+	 .
+	 6 -> a
+	 */
+	// va = pa + kernel base
+	unsigned char* address = (unsigned char*)strtol(arguments[1], NULL, 16)+KERNEL_BASE;
+	int stringLen = strlen(arguments[2]);
+	for(int i=0;i < stringLen; i++)
+	{
+		*address = arguments[2][i];
+		address++;
 	}
 	return 0;
 }
 ```
 #### Lab 3
-- PTX: returns the 10 bits from which u can get the page table index
-- PDX: returns to the 10 bits from which u can get the page directory index
 ```c
 int command_get_page_table(int number_of_arguments, char **arguments)
 {
@@ -137,3 +117,70 @@ int command_share_page(int number_of_arguments, char **arguments)
 	return 0;
 }
 ```
+#### Lab 4
+```c
+uint32 calculate_free_space(uint32* page_directory, uint32 sva, uint32 eva)
+{
+	// calculate free space in range
+	int numbeOfFreePages = 0;
+	uint32 start = ROUNDDOWN(sva,PAGE_SIZE);
+	uint32 end = ROUNDUP(eva,PAGE_SIZE);
+
+	for(uint32 x = sva;x<end;x+=PAGE_SIZE){
+		uint32 *ptr_table;
+		int ret = get_page_table(page_directory,x,&ptr_table);
+		if(ret == TABLE_IN_MEMORY){
+			uint32 index_page_table = PTX(x);
+			uint32 page_table_entry = (ptr_table)[index_page_table];
+
+			if ((page_table_entry & ~0xFFF) == 0){
+				numbeOfFreePages++;
+			}
+		}
+		else numbeOfFreePages++;
+	}		
+	return numbeOfFreePages;
+}
+```
+##### Examples
+```c
+int command_nr(int number_of_arguments, char **arguments)
+{
+	//Number of references on the given physical address
+	uint32 pa  = strtol(arguments[1], NULL, 16);
+	int num_of_ref = num_of_references(pa);
+	cprintf("Num of ref's @ pa %x = %d\n", pa, num_of_ref);
+	return 0;
+}
+
+//[2] Allocate Page
+int command_ap(int number_of_arguments, char **arguments)
+{
+	uint32 va = strtol(arguments[1], NULL, 16);
+	bool set_to_zero = 0;
+	if (number_of_arguments == 3)
+	{
+		if (arguments[2][0] == '0')
+			set_to_zero = 1;
+	}
+	int ret = alloc_page(ptr_page_directory, va, PERM_USER | PERM_WRITEABLE, set_to_zero);
+	if (ret == 1)
+	{
+		cprintf("Page @ va %x already exists!\n", va);
+	}
+	else if (ret == E_NO_MEM)
+	{
+		cprintf("No enough memory!\n");
+	}
+	else
+	{
+		cprintf("New page is allocated @ va %x\n", va);
+		if (set_to_zero)
+			cprintf("and initialized by ZERO\n");
+	}
+	return 0 ;
+}
+```
+
+---
+## Group modules
